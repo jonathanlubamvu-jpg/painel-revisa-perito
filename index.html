@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel de Rastreamento de Vendas</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--txt:#1d2433;--mut:#6b7385;--line:#e6e8ee;--acc:#2f6fed;--ok:#1a9b5a;--bad:#c0392b;--soft:#eef3ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+button,input,select{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.mini{padding:4px 9px;font-size:12px}
+input,select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff}
+input.num{width:100px;text-align:right}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 28px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+.wrap{max-width:1200px;margin:0 auto;padding:18px 28px 60px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.lbl{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:8px 0 18px;flex-wrap:wrap}
+.tab{padding:10px 14px;cursor:pointer;color:var(--mut);font-weight:600;border-bottom:2px solid transparent}
+.tab.on{color:var(--acc);border-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-size:22px;margin-top:4px}
+.kpi span{color:var(--mut);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;overflow-x:auto}
+.card h3{margin:0 0 12px;font-size:15px}
+.note{color:var(--mut);font-size:12px;margin:10px 0 0}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+.n{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+.t-pago{background:#eaf0ff;color:#2f5fd0}.t-bio{background:#fdeef6;color:#b03a7a}.t-vendedor{background:#e9f7ef;color:#1a8a50}.t-club{background:#f1edfc;color:#6a4fc2}.t-popup{background:#fff4e0;color:#8a5a00}.t-organico{background:#eef6f6;color:#2a7a7a}.t-direto{background:#f2f2f2;color:#555}.t-sem{background:#f2f2f2;color:#999}
+.sub{color:var(--mut);font-size:12px}
+.bump{font-size:12px;color:#6a4fc2}
+.hi{background:#fff8e6}
+.muted{color:#bbb}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg span{padding:7px 12px;cursor:pointer;background:#fff;font-size:13px;border-right:1px solid var(--line)}
+.seg span:last-child{border-right:none}
+.seg span.on{background:var(--acc);color:#fff}
+.step{display:flex;align-items:center;gap:10px;margin:6px 0}
+.step .nm{width:200px;font-size:13px}
+.step .tr{flex:1;background:#f0f2f6;border-radius:6px;height:24px;display:flex;overflow:hidden}
+.step .fi{height:100%;background:var(--acc)}
+.step .ls{height:100%;background:#f7c1c1}
+.step .ls.big{background:#e24b4a}
+.step .vl{width:130px;text-align:right;font-size:13px}
+.cl{display:flex;flex-direction:column;align-items:center;gap:4px}
+.cl .bx{background:var(--acc);color:#fff;border-radius:6px;padding:6px 8px;text-align:center;font-size:13px;min-width:90px}
+.cl .pc{font-size:12px;color:var(--mut)}
+.branch{display:grid;grid-template-columns:200px 1fr 1fr 1fr;gap:8px;align-items:center;margin:6px 0}
+.pill{border-radius:8px;padding:8px 10px;font-size:13px}
+.p1{background:#eaf0ff;color:#2f5fd0}.p2{background:#f0f2f6}.p3{background:#e9f7ef;color:#1a8a50}.px{background:#fdeeee;color:var(--bad)}
+.alert{background:#fff4e0;color:#8a5a00;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px}
+.ok{background:#e8f7ef;color:var(--ok);padding:8px 12px;border-radius:8px;font-weight:600;font-size:13px}
+.drop{position:relative}
+.dropbox{position:absolute;z-index:20;top:40px;left:0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;min-width:320px;max-height:420px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.dropbox label{display:block;padding:3px 0;font-size:13px}
+.dropbox .fg{margin-top:8px;font-weight:600;font-size:13px}
+.login{max-width:360px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:28px}
+.login input{width:100%;margin:6px 0 12px}
+.err{color:var(--bad);font-size:13px;margin-top:8px}
+.loading{color:var(--mut);padding:40px;text-align:center}
+.linkout{background:#f6f7f9;border:1px dashed var(--line);border-radius:8px;padding:10px;font-family:monospace;font-size:12px;word-break:break-all;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading">Carregando…</div></div>
+
+<script>
+const CONFIG = {
+  url: "https://vrjlytdgbyujmlyvjajw.supabase.co",
+  chave: "sb_publishable_btu1O_5Jbnbnq15TLVkXkA_AcXjKILP"
+};
+
+const ORIGENS = {
+  pago: "Tráfego pago",
+  bio: "Bio do Instagram",
+  vendedor: "Vendedor",
+  club: "Área de membros",
+  popup: "Pop-up do checkout",
+  organico: "Orgânico / outros sites",
+  direto: "Acesso direto / WhatsApp",
+  sem: "Sem origem"
+};
+const ORDEM_ORIGEM = ["pago", "bio", "vendedor", "club", "popup", "organico", "direto", "sem"];
+const APROVADOS = ["PURCHASE_APPROVED", "PURCHASE_COMPLETE"];
+const CANCELADOS = ["PURCHASE_REFUNDED", "PURCHASE_CHARGEBACK", "PURCHASE_CANCELED", "PURCHASE_CANCELLED"];
+const ST_APROV = ["APPROVED", "COMPLETE", "COMPLETED"];
+const ST_CANC = ["REFUNDED", "CHARGEBACK", "CANCELLED", "CANCELED"];
+
+const S = {
+  sessao: null,
+  aba: "origem",
+  de: null, ate: null,
+  prods: null,
+  cad: { funis: [], paginas: [], produtos: [], vendedores: [] },
+  ofertas: {},
+  dom: "",
+  vendas: [], refunds: 0, recebidas: 0,
+  visitas: [], eventos: [], historico: {},
+  funil: { id: null, fmt: localStorage.getItem("rt_fmt") || "classico", entrada: "todas" },
+  rel: { mes: null, dados: null, ano: null, anoVendas: null, manual: [] },
+  dropAberto: false
+};
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtR = (v) => "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtN = (v) => Number(v || 0).toLocaleString("pt-BR");
+const pct = (a, b) => (b ? ((a / b) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "–");
+const div = (a, b) => (b ? a / b : null);
+const hoje = () => { const d = new Date(); return d.toISOString().slice(0, 10); };
+const isoLocal = (d, fim) => new Date(d + (fim ? "T23:59:59.999" : "T00:00:00")).toISOString();
+const dataBR = (iso) => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+
+/* ---------- autenticação ---------- */
+function carregarSessao() { try { S.sessao = JSON.parse(localStorage.getItem("rt_sessao")); } catch (e) { S.sessao = null; } }
+function salvarSessao(j) {
+  S.sessao = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)), email: j.user && j.user.email };
+  localStorage.setItem("rt_sessao", JSON.stringify(S.sessao));
+}
+async function entrar(email, senha) {
+  const r = await fetch(CONFIG.url + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: CONFIG.chave, "Content-Type": "application/json" }, body: JSON.stringify({ email, password: senha }) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error_description || j.msg || "E-mail ou senha incorretos");
+  salvarSessao(j);
+}
+async function renovar() {
+  if (!S.sessao) throw new Error("sem sessão");
+  const r = await fetch(CONFIG.url + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: CONFIG.chave, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: S.sessao.refresh_token }) });
+  const j = await r.json();
+  if (!r.ok) { sair(); throw new Error("sessão expirada"); }
+  salvarSessao(j);
+}
+function sair() { localStorage.removeItem("rt_sessao"); S.sessao = null; telaLogin(); }
+
+async function api(caminho, opt = {}, tentou) {
+  if (S.sessao && S.sessao.expires_at - 60 < Date.now() / 1000) await renovar();
+  const headers = Object.assign({ apikey: CONFIG.chave, Authorization: "Bearer " + S.sessao.access_token, "Content-Type": "application/json" }, opt.headers || {});
+  const r = await fetch(CONFIG.url + "/rest/v1/" + caminho, Object.assign({}, opt, { headers }));
+  if (r.status === 401 && !tentou) { await renovar(); return api(caminho, opt, true); }
+  if (!r.ok) { const t = await r.text(); throw new Error(t); }
+  if (r.status === 204) return null;
+  const tx = await r.text();
+  return tx ? JSON.parse(tx) : null;
+}
+async function tudo(tabela, query) {
+  const lista = []; const lim = 1000; let off = 0;
+  while (true) {
+    const parte = await api(tabela + "?" + query + "&limit=" + lim + "&offset=" + off);
+    lista.push(...parte);
+    if (parte.length < lim) break;
+    off += lim;
+  }
+  return lista;
+}
+const inserir = (tabela, dados, conflito, ignorar) => api(tabela + (conflito ? "?on_conflict=" + conflito : ""), { method: "POST", headers: { Prefer: (conflito ? (ignorar ? "resolution=ignore-duplicates," : "resolution=merge-duplicates,") : "") + "return=minimal" }, body: JSON.stringify(dados) });
+const atualizar = (tabela, filtro, dados) => api(tabela + "?" + filtro, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(dados) });
+
+/* ---------- utilidades de origem ---------- */
+function limpar(t) {
+  if (!t) return "";
+  let s = decodeURIComponent(String(t).replace(/\+/g, " ")).split("|")[0].trim();
+  s = s.replace(/\s*[-–]\s*(c[óo]pia|copy)(\s*\d+)?\s*$/i, "").replace(/\s*(c[óo]pia|copy)(\s*\d+)?\s*$/i, "").trim();
+  if (/^\{\{.*\}\}$/.test(s)) return "";
+  return s;
+}
+const pagina = (caminho) => S.cad.paginas.find((p) => p.caminho === caminho);
+const funilNome = (id) => { const f = S.cad.funis.find((x) => x.id === id); return f ? f.nome : "Sem funil"; };
+const produto = (id) => S.cad.produtos.find((p) => p.produto_id === id);
+const nomeProduto = (id) => { const p = produto(id); return p ? (p.nome_exibicao || p.nome_hotmart || id) : id || "?"; };
+const vendedorNome = (et) => { const v = S.cad.vendedores.find((x) => x.etiqueta === et); return v ? v.nome : et; };
+function hostDe(u) { try { return new URL(u).hostname; } catch (e) { return ""; } }
+
+function toqueDaVisita(v) {
+  if (v.vendedor) return { tipo: "vendedor", etiqueta: v.vendedor };
+  const s = (v.utm_source || "").toLowerCase(), m = (v.utm_medium || "").toLowerCase(), c = (v.utm_campaign || "").toLowerCase();
+  if (s || m || c) {
+    if ((s + m + c).includes("bio")) return { tipo: "bio" };
+    if ((s + m).includes("organic")) return { tipo: "organico" };
+    return { tipo: "pago", campanha: limpar(v.utm_campaign) || "(sem nome)", criativo: limpar(v.utm_content) || "(sem nome)", conjunto: limpar(v.utm_term) };
+  }
+  const pg = pagina(v.caminho);
+  if (pg && pg.tipo === "bio") return { tipo: "bio" };
+  const ref = v.referrer || "";
+  const hRef = hostDe(ref), hUrl = hostDe(v.url);
+  if (ref && hRef && hRef !== hUrl) {
+    if (/instagram|facebook/i.test(hRef)) return { tipo: "bio" };
+    return { tipo: "organico" };
+  }
+  if (!ref) return { tipo: "direto" };
+  return null;
+}
+
+function origemDeEtiquetaAntiga(sck) {
+  const p = sck.split("hQwK21wXxR").map((x) => x.trim()).filter(Boolean);
+  const tudoTxt = p.join(" ").toLowerCase();
+  if (tudoTxt.includes("bio")) return { tipo: "bio", detalhe: "registro antigo" };
+  if (/^organic/i.test(p[0] || "")) return { tipo: "organico", detalhe: "registro antigo" };
+  if ((p[1] || "").toLowerCase() === "paid") return { tipo: "pago", campanha: limpar(p[2]) || "(campanha antiga)", criativo: limpar(p[3]) || "(criativo antigo)", detalhe: "registro antigo" };
+  return { tipo: "sem", detalhe: "registro antigo" };
+}
+
+function origemDaVenda(v) {
+  const sck = (v.sck || "").trim(), src = (v.src || "").trim();
+  if (/^rec-/i.test(sck)) return { tipo: "vendedor", etiqueta: sck, detalhe: "via checkout", toques: [] };
+  if (/club/i.test(sck) || /club/i.test(src)) return { tipo: "club", detalhe: "", toques: [] };
+  if (/^popup/i.test(sck)) return { tipo: "popup", detalhe: sck.replace(/^popup-?/i, "").toUpperCase(), toques: [] };
+  if (/^v[a-z0-9]{9}$/.test(sck)) {
+    const hist = (S.historico[sck] || []).filter((x) => new Date(x.criado_em) <= new Date(new Date(v.data).getTime() + 5 * 60000));
+    if (!hist.length) return { tipo: "sem", detalhe: "visita não encontrada", toques: [], visitante: sck };
+    const toques = [];
+    hist.forEach((h) => { const t = toqueDaVisita(h); if (t) toques.push(Object.assign({ em: h.criado_em, caminho: h.caminho }, t)); });
+    if (!toques.length) return { tipo: "direto", detalhe: "", toques: [], visitante: sck };
+    const ult = toques[toques.length - 1];
+    const o = Object.assign({}, ult, { toques, visitante: sck });
+    if (ult.tipo === "pago") o.detalhe = "Criativo \"" + ult.criativo + "\" · " + ult.campanha;
+    else if (ult.tipo === "vendedor") o.detalhe = "via página";
+    else o.detalhe = "";
+    return o;
+  }
+  if (sck.includes("hQwK21wXxR")) return Object.assign({ toques: [] }, origemDeEtiquetaAntiga(sck));
+  return { tipo: "sem", detalhe: sck ? "etiqueta: " + sck.slice(0, 30) : "", toques: [] };
+}
+function rotuloOrigem(o) { return o.tipo === "vendedor" ? "Vendedor: " + vendedorNome(o.etiqueta) : ORIGENS[o.tipo]; }
+function chaveOrigem(o) { return o.tipo === "vendedor" ? "vendedor:" + o.etiqueta : o.tipo; }
+
+/* ---------- vendas ---------- */
+function montarVendas(eventos) {
+  const porTx = {};
+  eventos.forEach((e) => { if (!e.transacao) return; (porTx[e.transacao] = porTx[e.transacao] || []).push(e); });
+  const validas = []; let refunds = 0;
+  Object.keys(porTx).forEach((tx) => {
+    const evs = porTx[tx].sort((a, b) => new Date(a.recebido_em) - new Date(b.recebido_em));
+    const aprov = evs.find((e) => APROVADOS.includes(e.evento) || ST_APROV.includes((e.status || "").toUpperCase()));
+    const canc = evs.some((e) => CANCELADOS.includes(e.evento) || ST_CANC.includes((e.status || "").toUpperCase()));
+    if (!aprov) return;
+    if (canc) { if (!aprov.is_bump) refunds++; return; }
+    const base = evs.find((e) => e.sck) || aprov;
+    validas.push({ tx, produto_id: aprov.produto_id, produto_nome: aprov.produto_nome, oferta: aprov.oferta_codigo, valor: Number(aprov.valor || 0), sck: base.sck, src: base.src, is_bump: !!aprov.is_bump, pai: aprov.transacao_principal, data: aprov.data_compra || aprov.recebido_em, bumps: [] });
+  });
+  const mapa = {}; validas.forEach((v) => (mapa[v.tx] = v));
+  const principais = [];
+  validas.forEach((v) => {
+    if (v.is_bump && v.pai && mapa[v.pai]) mapa[v.pai].bumps.push(v);
+    else principais.push(v);
+  });
+  principais.forEach((v) => { v.total = v.valor + v.bumps.reduce((s, b) => s + b.valor, 0); });
+  principais.sort((a, b) => new Date(b.data) - new Date(a.data));
+  return { principais, refunds };
+}
+
+async function buscarEventosHotmart(de, ate) {
+  const cols = "transacao,evento,status,produto_id,produto_nome,oferta_codigo,valor,sck,src,is_bump,transacao_principal,data_compra,recebido_em";
+  return tudo("hotmart_eventos", "select=" + cols + "&data_compra=gte." + encodeURIComponent(de) + "&data_compra=lte." + encodeURIComponent(ate) + "&order=recebido_em.asc");
+}
+
+async function carregarHistorico(ids) {
+  const faltam = ids.filter((i) => !S.historico[i]);
+  for (let i = 0; i < faltam.length; i += 60) {
+    const grupo = faltam.slice(i, i + 60);
+    const vs = await tudo("visitas", "select=visitante_id,criado_em,caminho,url,referrer,utm_source,utm_medium,utm_campaign,utm_content,utm_term,vendedor&visitante_id=in.(" + grupo.join(",") + ")&order=criado_em.asc");
+    grupo.forEach((g) => (S.historico[g] = []));
+    vs.forEach((v) => S.historico[v.visitante_id].push(v));
+  }
+}
+
+async function prepararVendas(eventos) {
+  const r = montarVendas(eventos);
+  const ids = [...new Set(r.principais.map((v) => v.sck).filter((s) => /^v[a-z0-9]{9}$/.test(s || "")))];
+  await carregarHistorico(ids);
+  r.principais.forEach((v) => (v.origem = origemDaVenda(v)));
+  return r;
+}
+
+/* ---------- carregar ---------- */
+async function carregarCadastros() {
+  const [funis, paginas, produtos, vendedores] = await Promise.all([
+    api("funis?select=*&order=nome.asc"),
+    api("paginas?select=*&order=caminho.asc"),
+    api("produtos?select=*&order=nome_hotmart.asc"),
+    api("vendedores?select=*&order=nome.asc")
+  ]);
+  S.cad = { funis, paginas, produtos, vendedores };
+}
+
+async function carregar() {
+  $("#conteudo").innerHTML = '<div class="loading">Carregando dados…</div>';
+  try {
+    await carregarCadastros();
+    const de = isoLocal(S.de), ate = isoLocal(S.ate, true);
+    const [evs, visitas, eventos, ofs, ult] = await Promise.all([
+      buscarEventosHotmart(de, ate),
+      tudo("visitas", "select=*&interno=eq.false&criado_em=gte." + encodeURIComponent(de) + "&criado_em=lte." + encodeURIComponent(ate) + "&order=criado_em.asc"),
+      tudo("eventos", "select=visita_id,visitante_id,criado_em,tipo,valor,caminho,destino&interno=eq.false&criado_em=gte." + encodeURIComponent(de) + "&criado_em=lte." + encodeURIComponent(ate) + "&order=criado_em.asc"),
+      tudo("hotmart_eventos", "select=oferta_codigo,produto_id,produto_nome&oferta_codigo=not.is.null"),
+      api("visitas?select=url&order=criado_em.desc&limit=1")
+    ]);
+    S.ofertas = {}; ofs.forEach((o) => (S.ofertas[o.oferta_codigo] = o.produto_id));
+    S.dom = ult && ult[0] ? new URL(ult[0].url).origin : "";
+    S.visitas = visitas; S.eventos = eventos;
+    S.recebidas = new Set(evs.map((e) => e.transacao)).size;
+    await autoCadastro(ofs, visitas);
+    const r = await prepararVendas(evs);
+    S.vendas = r.principais; S.refunds = r.refunds;
+    marcarEntradas();
+    desenhar();
+  } catch (e) {
+    $("#conteudo").innerHTML = '<div class="alert">Não consegui carregar os dados: ' + esc(e.message).slice(0, 300) + "</div>";
+  }
+}
+
+async function autoCadastro(ofs, visitas) {
+  const novosProd = {}, conhecidos = new Set(S.cad.produtos.map((p) => p.produto_id));
+  ofs.forEach((o) => { if (o.produto_id && !conhecidos.has(o.produto_id)) novosProd[o.produto_id] = { produto_id: o.produto_id, nome_hotmart: o.produto_nome }; });
+  const novasPag = {}, pagsConhecidas = new Set(S.cad.paginas.map((p) => p.caminho));
+  visitas.forEach((v) => {
+    if (v.caminho && !pagsConhecidas.has(v.caminho) && !novasPag[v.caminho]) novasPag[v.caminho] = { caminho: v.caminho, titulo: v.titulo, tipo: v.ofertas && v.ofertas.length ? "vendas" : null };
+  });
+  const lp = Object.values(novosProd), lg = Object.values(novasPag);
+  if (lp.length) await inserir("produtos", lp, "produto_id", true);
+  if (lg.length) await inserir("paginas", lg, "caminho", true);
+  if (lp.length || lg.length) await carregarCadastros();
+}
+
+/* entrada (origem da sessão) para cada visita do período */
+function marcarEntradas() {
+  const ultimo = {};
+  S.visitas.forEach((v) => {
+    const t = toqueDaVisita(v);
+    if (t) ultimo[v.visitante_id] = t;
+    v.entrada = ultimo[v.visitante_id] || { tipo: "sem" };
+  });
+}
+
+/* ---------- filtro de produtos ---------- */
+function vendasFiltradas() { return S.prods ? S.vendas.filter((v) => S.prods.has(v.produto_id)) : S.vendas; }
+function produtosDaPagina(caminho) {
+  const set = new Set();
+  S.visitas.forEach((v) => { if (v.caminho === caminho && v.ofertas) v.ofertas.forEach((o) => S.ofertas[o] && set.add(S.ofertas[o])); });
+  return [...set];
+}
+function funilDaPagina(caminho) {
+  const pg = pagina(caminho);
+  if (pg && pg.funil_id) return pg.funil_id;
+  const prods = produtosDaPagina(caminho);
+  for (const p of prods) { const pr = produto(p); if (pr && pr.funil_id) return pr.funil_id; }
+  return null;
+}
+function paginaPassaFiltro(caminho) {
+  if (!S.prods) return true;
+  const prods = produtosDaPagina(caminho);
+  if (prods.some((p) => S.prods.has(p))) return true;
+  const f = funilDaPagina(caminho);
+  if (!f) return false;
+  return S.cad.produtos.some((p) => p.funil_id === f && S.prods.has(p.produto_id));
+}
+
+/* ---------- telas ---------- */
+function telaLogin() {
+  $("#app").innerHTML = `
+  <div class="login">
+    <h1 style="margin-bottom:6px">Painel de Rastreamento</h1>
+    <p class="sub" style="margin:0 0 16px">Entre com o seu e-mail e senha.</p>
+    <label class="sub">E-mail</label><input id="em" type="email" autocomplete="username">
+    <label class="sub">Senha</label><input id="pw" type="password" autocomplete="current-password">
+    <button class="pri" id="btEntrar" style="width:100%">Entrar</button>
+    <div class="err" id="erro"></div>
+  </div>`;
+  const ir = async () => {
+    $("#erro").textContent = "";
+    try { await entrar($("#em").value.trim(), $("#pw").value); iniciarPainel(); }
+    catch (e) { $("#erro").textContent = e.message; }
+  };
+  $("#btEntrar").onclick = ir;
+  $("#pw").onkeydown = (e) => { if (e.key === "Enter") ir(); };
+}
+
+const ABAS = [["origem", "1 · Origem"], ["funil", "2 · Funil"], ["conversao", "3 · Conversão"], ["campanha", "4 · Campanha × Produto"], ["relatorio", "5 · Relatório mensal"], ["cadastros", "Cadastros"]];
+
+function iniciarPainel() {
+  if (!S.de) { const d = new Date(); d.setDate(d.getDate() - 29); S.de = d.toISOString().slice(0, 10); S.ate = hoje(); }
+  $("#app").innerHTML = `
+  <header>
+    <h1>Painel de Rastreamento de Vendas</h1>
+    <div class="bar" style="margin:0"><span class="sub">${esc(S.sessao.email || "")}</span><button class="mini" id="btSair">Sair</button></div>
+  </header>
+  <div class="wrap">
+    <div class="bar">
+      <span class="lbl">Produtos</span>
+      <div class="drop"><button id="btProd"></button><div class="dropbox" id="dropProd" style="display:none"></div></div>
+      <span class="lbl" style="margin-left:10px">Período</span>
+      <input type="date" id="de" value="${S.de}"><span class="sub">até</span><input type="date" id="ate" value="${S.ate}">
+      <div class="seg" id="atalhos"><span data-d="0">Hoje</span><span data-d="6">7 dias</span><span data-d="29">30 dias</span><span data-d="mes">Este mês</span></div>
+      <button class="pri" id="btAtualizar">Atualizar</button>
+    </div>
+    <div class="tabs" id="tabs">${ABAS.map(([k, n]) => `<div class="tab${S.aba === k ? " on" : ""}" data-aba="${k}">${n}</div>`).join("")}</div>
+    <div id="conteudo"></div>
+  </div>`;
+  $("#btSair").onclick = sair;
+  $("#btAtualizar").onclick = () => { S.de = $("#de").value; S.ate = $("#ate").value; carregar(); };
+  $("#atalhos").onclick = (e) => {
+    const d = e.target.dataset.d; if (d == null) return;
+    const fim = new Date(); let ini = new Date();
+    if (d === "mes") ini = new Date(fim.getFullYear(), fim.getMonth(), 1); else ini.setDate(ini.getDate() - Number(d));
+    const f = (x) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    S.de = f(ini); S.ate = f(fim); $("#de").value = S.de; $("#ate").value = S.ate; carregar();
+  };
+  $("#tabs").onclick = (e) => { const a = e.target.dataset.aba; if (!a) return; S.aba = a; document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.aba === a)); desenhar(); };
+  $("#btProd").onclick = (e) => { e.stopPropagation(); S.dropAberto = !S.dropAberto; desenharFiltro(); };
+  document.addEventListener("click", (e) => { if (S.dropAberto && !e.target.closest(".drop")) { S.dropAberto = false; desenharFiltro(); } });
+  carregar();
+}
+
+function desenharFiltro() {
+  const bt = $("#btProd"), box = $("#dropProd");
+  if (!bt) return;
+  bt.textContent = S.prods ? S.prods.size + " produto(s) selecionado(s) ▾" : "Todos os produtos ▾";
+  box.style.display = S.dropAberto ? "block" : "none";
+  if (!S.dropAberto) return;
+  const grupos = {};
+  S.cad.produtos.forEach((p) => { const k = p.funil_id || 0; (grupos[k] = grupos[k] || []).push(p); });
+  const marcado = (id) => !S.prods || S.prods.has(id);
+  let h = `<label><input type="checkbox" id="ckTodos" ${!S.prods ? "checked" : ""}> <b>Todos</b></label>`;
+  Object.keys(grupos).sort((a, b) => funilNome(Number(a)).localeCompare(funilNome(Number(b)))).forEach((k) => {
+    const ps = grupos[k]; const todosMarcados = ps.every((p) => marcado(p.produto_id));
+    h += `<div class="fg"><label><input type="checkbox" data-funil="${k}" ${todosMarcados ? "checked" : ""}> ${esc(Number(k) ? "Funil " + funilNome(Number(k)) : "Sem funil")}</label></div>`;
+    ps.forEach((p) => (h += `<label style="padding-left:22px"><input type="checkbox" data-prod="${esc(p.produto_id)}" ${marcado(p.produto_id) ? "checked" : ""}> ${esc(nomeProduto(p.produto_id))}</label>`));
+  });
+  h += `<div style="margin-top:10px;text-align:right"><button class="pri mini" id="btAplicar">Aplicar</button></div>`;
+  box.innerHTML = h;
+  const todos = S.cad.produtos.map((p) => p.produto_id);
+  let sel = new Set(S.prods || todos);
+  box.onclick = (e) => e.stopPropagation();
+  box.onchange = (e) => {
+    const t = e.target;
+    if (t.id === "ckTodos") sel = new Set(t.checked ? todos : []);
+    else if (t.dataset.funil != null) S.cad.produtos.filter((p) => String(p.funil_id || 0) === t.dataset.funil).forEach((p) => (t.checked ? sel.add(p.produto_id) : sel.delete(p.produto_id)));
+    else if (t.dataset.prod) t.checked ? sel.add(t.dataset.prod) : sel.delete(t.dataset.prod);
+    box.querySelectorAll("[data-prod]").forEach((c) => (c.checked = sel.has(c.dataset.prod)));
+    box.querySelectorAll("[data-funil]").forEach((c) => (c.checked = S.cad.produtos.filter((p) => String(p.funil_id || 0) === c.dataset.funil).every((p) => sel.has(p.produto_id))));
+    $("#ckTodos").checked = sel.size === todos.length;
+  };
+  $("#btAplicar").onclick = () => { S.prods = sel.size === todos.length || sel.size === 0 ? null : sel; S.dropAberto = false; desenharFiltro(); desenhar(); };
+}
+
+function desenhar() {
+  desenharFiltro();
+  const c = $("#conteudo");
+  const semCad = S.cad.paginas.filter((p) => !p.tipo).length;
+  const aviso = semCad && S.aba !== "cadastros" ? `<div class="alert">${semCad} página(s) sem cadastro. Vá em <b>Cadastros</b> e diga de que funil elas são.</div>` : "";
+  const f = { origem: abaOrigem, funil: abaFunil, conversao: abaConversao, campanha: abaCampanha, relatorio: abaRelatorio, cadastros: abaCadastros }[S.aba];
+  c.innerHTML = aviso + '<div id="corpo"></div>';
+  f($("#corpo"));
+}
+
+/* ---------- aba 1: origem ---------- */
+function abaOrigem(el) {
+  const vs = vendasFiltradas();
+  const receita = vs.reduce((s, v) => s + v.total, 0);
+  const comOrigem = vs.filter((v) => v.origem.tipo !== "sem").length;
+  const grupos = {};
+  vs.forEach((v) => { const k = chaveOrigem(v.origem); const g = (grupos[k] = grupos[k] || { o: v.origem, n: 0, r: 0 }); g.n++; g.r += v.total; });
+  const linhas = Object.values(grupos).sort((a, b) => ORDEM_ORIGEM.indexOf(a.o.tipo) - ORDEM_ORIGEM.indexOf(b.o.tipo) || b.n - a.n);
+  const cri = {};
+  vs.filter((v) => v.origem.tipo === "pago").forEach((v) => { const k = v.origem.criativo + "||" + v.origem.campanha; const g = (cri[k] = cri[k] || { cr: v.origem.criativo, ca: v.origem.campanha, n: 0, r: 0 }); g.n++; g.r += v.total; });
+  const lc = Object.values(cri).sort((a, b) => b.n - a.n);
+  el.innerHTML = `
+  <div class="bar"><span class="ok">Vendas recebidas da Hotmart no período: ${fmtN(vs.length)} · com origem identificada: ${fmtN(comOrigem)}</span></div>
+  <div class="kpis">
+    <div class="kpi"><span>Vendas</span><b>${fmtN(vs.length)}</b></div>
+    <div class="kpi"><span>Receita (com order bumps)</span><b>${fmtR(receita)}</b></div>
+    <div class="kpi"><span>Ticket médio</span><b>${fmtR(div(receita, vs.length) || 0)}</b></div>
+    <div class="kpi"><span>Reembolsos/cancelamentos (já descontados)</span><b>${fmtN(S.refunds)}</b></div>
+  </div>
+  <div class="card"><h3>Vendas por origem</h3>
+    ${linhas.length ? `<table><tr><th>Origem</th><th class="n">Vendas</th><th class="n">Receita</th><th class="n">% das vendas</th></tr>
+    ${linhas.map((g) => `<tr><td><span class="tag t-${g.o.tipo}">${esc(rotuloOrigem(g.o))}</span></td><td class="n">${fmtN(g.n)}</td><td class="n">${fmtR(g.r)}</td><td class="n">${pct(g.n, vs.length)}</td></tr>`).join("")}</table>` : '<p class="sub">Nenhuma venda no período.</p>'}
+  </div>
+  <div class="card"><h3>Tráfego pago · por criativo</h3>
+    ${lc.length ? `<table><tr><th>Criativo</th><th>Campanha</th><th class="n">Vendas</th><th class="n">Receita</th></tr>
+    ${lc.map((g) => `<tr><td>${esc(g.cr)}</td><td>${esc(g.ca)}</td><td class="n">${fmtN(g.n)}</td><td class="n">${fmtR(g.r)}</td></tr>`).join("")}</table>` : '<p class="sub">Nenhuma venda de tráfego pago no período.</p>'}
+  </div>
+  <div class="card"><h3>Lista de vendas</h3>
+    ${vs.length ? `<table><tr><th>Data</th><th>Produto</th><th class="n">Valor</th><th>Origem</th><th>Detalhe</th></tr>
+    ${vs.slice(0, 300).map((v) => `<tr><td>${dataBR(v.data)}</td><td>${esc(nomeProduto(v.produto_id))}${v.bumps.map((b) => `<br><span class="bump">+ bump ${esc(nomeProduto(b.produto_id))} ${fmtR(b.valor)}</span>`).join("")}</td><td class="n">${fmtR(v.total)}</td><td><span class="tag t-${v.origem.tipo}">${esc(rotuloOrigem(v.origem))}</span></td><td class="sub">${esc(v.origem.detalhe || "")}</td></tr>`).join("")}</table>
+    ${vs.length > 300 ? '<p class="note">Mostrando as 300 vendas mais recentes. Diminua o período para ver as demais.</p>' : ""}` : '<p class="sub">Nenhuma venda no período.</p>'}
+  </div>`;
+}
+
+/* ---------- aba 2: funil ---------- */
+function abaFunil(el) {
+  const funis = S.cad.funis;
+  if (!funis.length) { el.innerHTML = '<div class="card"><p class="sub">Nenhum funil cadastrado ainda. Crie os funis na aba <b>Cadastros</b>.</p></div>'; return; }
+  if (!S.funil.id || !funis.some((f) => f.id === S.funil.id)) S.funil.id = funis[0].id;
+  const fid = S.funil.id;
+  const entradaOk = (v) => S.funil.entrada === "todas" || v.entrada.tipo === S.funil.entrada;
+  const pre = S.cad.paginas.filter((p) => p.tipo === "pre-sell" && p.funil_id === fid).map((p) => p.caminho);
+  const pagsVenda = [...new Set(S.visitas.map((v) => v.caminho))].filter((c) => { const pg = pagina(c); return (!pg || pg.tipo === "vendas" || !pg.tipo) && produtosDaPagina(c).length && funilDaPagina(c) === fid; });
+  const porVisitante = {};
+  S.visitas.forEach((v) => (porVisitante[v.visitante_id] = porVisitante[v.visitante_id] || []).push(v));
+
+  let html = `<div class="bar">
+    <span class="lbl">Funil</span><select id="selFunil">${funis.map((f) => `<option value="${f.id}" ${f.id === fid ? "selected" : ""}>${esc(f.nome)}</option>`).join("")}</select>
+    <span class="lbl" style="margin-left:10px">Entrada</span>
+    <div class="seg" id="segEnt">${[["todas", "Todas"], ["pago", "Anúncio"], ["bio", "Bio"]].map(([k, n]) => `<span data-k="${k}" class="${S.funil.entrada === k ? "on" : ""}">${n}</span>`).join("")}</div>
+    <span class="lbl" style="margin-left:10px">Formato</span>
+    <div class="seg" id="segFmt">${[["classico", "Clássico"], ["ramificacao", "Ramificação"], ["degraus", "Degraus"]].map(([k, n]) => `<span data-k="${k}" class="${S.funil.fmt === k ? "on" : ""}">${n}</span>`).join("")}</div>
+  </div>`;
+
+  /* bio */
+  const bios = S.cad.paginas.filter((p) => p.tipo === "bio").map((p) => p.caminho);
+  if (bios.length && S.funil.entrada !== "pago") {
+    const vis = new Set(), escolhas = {};
+    S.visitas.filter((v) => bios.includes(v.caminho)).forEach((v) => vis.add(v.visitante_id));
+    vis.forEach((id) => {
+      const lista = porVisitante[id]; const i = lista.findIndex((v) => bios.includes(v.caminho));
+      const prox = lista.slice(i + 1).find((v) => !bios.includes(v.caminho));
+      const k = prox ? funilNome(funilDaPagina(prox.caminho)) : "Saíram";
+      escolhas[k] = (escolhas[k] || 0) + 1;
+    });
+    if (vis.size) html += blocoRamos("Página da bio · escolha do concurso/produto", vis.size, escolhas, null);
+  }
+
+  /* pré-sell */
+  if (pre.length) {
+    const vis = new Set(), escolhas = {}, detalhe = {};
+    S.visitas.filter((v) => pre.includes(v.caminho) && entradaOk(v)).forEach((v) => vis.add(v.visitante_id));
+    vis.forEach((id) => {
+      const lista = porVisitante[id]; const i = lista.findIndex((v) => pre.includes(v.caminho));
+      const prox = lista.slice(i + 1).find((v) => pagsVenda.includes(v.caminho));
+      const k = prox ? tituloPagina(prox.caminho) : "Saíram";
+      escolhas[k] = (escolhas[k] || 0) + 1;
+      if (prox) { (detalhe[k] = detalhe[k] || { caminho: prox.caminho, ids: new Set() }).ids.add(id); }
+    });
+    if (vis.size) html += blocoRamos("Pré-sell · escolha do cargo", vis.size, escolhas, S.funil.fmt === "ramificacao" ? detalhe : null);
+  }
+
+  /* páginas de vendas */
+  if (!pagsVenda.length) html += '<div class="card"><p class="sub">Nenhuma visita às páginas de vendas deste funil no período.</p></div>';
+  pagsVenda.forEach((c) => (html += blocoPagina(c, entradaOk)));
+  el.innerHTML = html;
+
+  $("#selFunil").onchange = (e) => { S.funil.id = Number(e.target.value); desenhar(); };
+  $("#segEnt").onclick = (e) => { if (e.target.dataset.k) { S.funil.entrada = e.target.dataset.k; desenhar(); } };
+  $("#segFmt").onclick = (e) => { if (e.target.dataset.k) { S.funil.fmt = e.target.dataset.k; localStorage.setItem("rt_fmt", S.funil.fmt); desenhar(); } };
+}
+
+function tituloPagina(c) { const pg = pagina(c); const prods = produtosDaPagina(c); return prods.length ? prods.map(nomeProduto).join(" / ") : (pg && pg.titulo) || c; }
+
+function etapasDaPagina(c, entradaOk) {
+  const vis = S.visitas.filter((v) => v.caminho === c && entradaOk(v));
+  const ids = new Set(vis.map((v) => v.visitante_id));
+  const visitaIds = new Set(vis.map((v) => v.id));
+  const evs = S.eventos.filter((e) => e.caminho === c && visitaIds.has(e.visita_id));
+  const etapas = {}, rol = {}, cli = new Set();
+  evs.forEach((e) => {
+    if (e.tipo === "etapa") (etapas[e.valor] = etapas[e.valor] || new Set()).add(e.visitante_id);
+    if (e.tipo === "rolagem") (rol[e.valor] = rol[e.valor] || new Set()).add(e.visitante_id);
+    if (e.tipo === "clique_checkout") cli.add(e.visitante_id);
+  });
+  const passos = [["Entraram", ids.size]];
+  const ks = Object.keys(etapas);
+  if (ks.length) ks.sort((a, b) => etapas[b].size - etapas[a].size).forEach((k) => passos.push([nomeEtapa(k), etapas[k].size]));
+  else ["25", "50", "75", "100"].forEach((k) => passos.push(["Rolou " + k + "% da página", rol[k] ? rol[k].size : 0]));
+  passos.push(["Clicaram em comprar", cli.size]);
+  const prods = produtosDaPagina(c);
+  const compr = vendasFiltradas().filter((v) => ids.has(v.sck) && prods.includes(v.produto_id)).length;
+  passos.push(["Compraram", compr]);
+  return passos;
+}
+function nomeEtapa(id) { const s = String(id || "").replace(/^etapa-/, "").replace(/[-_]+/g, " ").trim(); return s ? "Chegaram: " + s : "Etapa"; }
+
+function blocoPagina(c, entradaOk) {
+  const passos = etapasDaPagina(c, entradaOk);
+  return `<div class="card"><h3>Página de vendas · ${esc(tituloPagina(c))} <span class="sub">${esc(c)}</span></h3>${desenharPassos(passos)}</div>`;
+}
+
+function desenharPassos(passos) {
+  const topo = passos[0][1] || 1;
+  const fmt = S.funil.fmt;
+  if (fmt === "classico") {
+    return `<div class="cl">${passos.map((p, i) => `${i ? `<div class="pc">${pct(p[1], passos[i - 1][1])} seguiram</div>` : ""}<div class="bx" style="width:${Math.max(18, (p[1] / topo) * 100)}%;${i === passos.length - 1 ? "background:var(--ok)" : ""}">${esc(p[0])} · ${fmtN(p[1])}</div>`).join("")}</div>`;
+  }
+  let maior = -1, iMaior = -1;
+  passos.forEach((p, i) => { if (i) { const perda = passos[i - 1][1] - p[1]; if (perda > maior) { maior = perda; iMaior = i; } } });
+  return passos.map((p, i) => {
+    const perda = i ? Math.max(0, passos[i - 1][1] - p[1]) : 0;
+    return `<div class="step"><div class="nm">${esc(p[0])}${i === iMaior && maior > 0 ? ' <span class="tag" style="background:#fdeeee;color:var(--bad)">maior perda</span>' : ""}</div>
+      <div class="tr"><div class="fi" style="width:${(p[1] / topo) * 100}%;${i === passos.length - 1 ? "background:var(--ok)" : ""}"></div><div class="ls${i === iMaior ? " big" : ""}" style="width:${(perda / topo) * 100}%"></div></div>
+      <div class="vl">${fmtN(p[1])} ${i ? `<span class="sub">${pct(p[1], topo)}</span>` : ""}${perda ? ` <span style="color:var(--bad)">−${fmtN(perda)}</span>` : ""}</div></div>`;
+  }).join("");
+}
+
+function blocoRamos(titulo, total, escolhas, detalhe) {
+  const ks = Object.keys(escolhas).sort((a, b) => (a === "Saíram") - (b === "Saíram") || escolhas[b] - escolhas[a]);
+  if (S.funil.fmt === "ramificacao" && detalhe) {
+    const linhas = ks.map((k) => {
+      if (k === "Saíram") return `<div class="branch"><div class="pill px">Saíram sem escolher · ${fmtN(escolhas[k])}</div><div></div><div></div><div></div></div>`;
+      const d = detalhe[k]; const evs = S.eventos.filter((e) => e.caminho === d.caminho && e.tipo === "clique_checkout" && d.ids.has(e.visitante_id));
+      const cli = new Set(evs.map((e) => e.visitante_id)).size;
+      const prods = produtosDaPagina(d.caminho);
+      const comp = vendasFiltradas().filter((v) => d.ids.has(v.sck) && prods.includes(v.produto_id)).length;
+      return `<div class="branch"><div class="pill p1">${esc(k)} · ${fmtN(escolhas[k])} <span class="sub">(${pct(escolhas[k], total)})</span></div><div class="pill p2">→ Clicaram em comprar · ${fmtN(cli)}</div><div class="pill p3">→ Compraram · ${fmtN(comp)}</div><div class="sub">${pct(comp, escolhas[k])} de quem escolheu</div></div>`;
+    }).join("");
+    return `<div class="card"><h3>${esc(titulo)}</h3><div class="pill p2" style="display:inline-block;margin-bottom:10px">Entraram · ${fmtN(total)}</div>${linhas}</div>`;
+  }
+  return `<div class="card"><h3>${esc(titulo)}</h3>
+    <div class="step"><div class="nm">Entraram</div><div class="tr"><div class="fi" style="width:100%"></div></div><div class="vl">${fmtN(total)}</div></div>
+    ${ks.map((k) => `<div class="step"><div class="nm">${k === "Saíram" ? "Saíram sem escolher" : "Escolheram " + esc(k)}</div><div class="tr"><div class="fi" style="width:${(escolhas[k] / total) * 100}%;${k === "Saíram" ? "background:#e24b4a" : ""}"></div></div><div class="vl">${fmtN(escolhas[k])} <span class="sub">${pct(escolhas[k], total)}</span></div></div>`).join("")}
+  </div>`;
+}
+
+/* ---------- aba 3: conversão ---------- */
+function abaConversao(el) {
+  const vs = vendasFiltradas();
+  const visF = S.visitas.filter((v) => paginaPassaFiltro(v.caminho));
+  const porVisita = {}; visF.forEach((v) => (porVisita[v.id] = v));
+  const g = {};
+  const chave = (t) => (t.tipo === "vendedor" ? "vendedor:" + t.etiqueta : t.tipo);
+  visF.forEach((v) => { const k = chave(v.entrada); const x = (g[k] = g[k] || { o: v.entrada, pessoas: new Set(), cli: new Set(), vendas: 0 }); x.pessoas.add(v.visitante_id); });
+  S.eventos.filter((e) => e.tipo === "clique_checkout" && porVisita[e.visita_id]).forEach((e) => { const v = porVisita[e.visita_id]; const k = chave(v.entrada); g[k] && g[k].cli.add(e.visitante_id); });
+  vs.forEach((v) => { const k = chaveOrigem(v.origem); const x = (g[k] = g[k] || { o: v.origem, pessoas: new Set(), cli: new Set(), vendas: 0 }); x.vendas++; });
+  const linhas = Object.values(g).sort((a, b) => ORDEM_ORIGEM.indexOf(a.o.tipo) - ORDEM_ORIGEM.indexOf(b.o.tipo));
+
+  const cliProd = {};
+  S.eventos.filter((e) => e.tipo === "clique_checkout").forEach((e) => { const p = S.ofertas[e.valor]; if (!p) return; if (S.prods && !S.prods.has(p)) return; (cliProd[p] = cliProd[p] || new Set()).add(e.visitante_id); });
+  const vendProd = {}; vs.forEach((v) => (vendProd[v.produto_id] = (vendProd[v.produto_id] || 0) + 1));
+  const prodsCk = [...new Set([...Object.keys(cliProd), ...Object.keys(vendProd)])];
+
+  const bumps = {}; vs.forEach((v) => v.bumps.forEach((b) => (bumps[b.produto_id] = (bumps[b.produto_id] || 0) + 1)));
+
+  el.innerHTML = `
+  <div class="card"><h3>Taxa de conversão por origem</h3>
+    <table><tr><th>Origem</th><th class="n">Pessoas nas páginas</th><th class="n">Clicaram em comprar</th><th class="n">Compraram</th><th class="n">Conversão</th></tr>
+    ${linhas.map((x) => `<tr><td><span class="tag t-${x.o.tipo}">${esc(rotuloOrigem(x.o))}</span></td><td class="n">${x.pessoas.size ? fmtN(x.pessoas.size) : "–"}</td><td class="n">${x.pessoas.size ? fmtN(x.cli.size) : "–"}</td><td class="n">${fmtN(x.vendas)}</td><td class="n"><b>${x.pessoas.size ? pct(x.vendas, x.pessoas.size) : "–"}</b></td></tr>`).join("") || '<tr><td colspan="5" class="sub">Sem dados no período.</td></tr>'}
+    </table>
+    <p class="note">Vendedores: quando o vendedor manda o link direto do checkout, a pessoa não passa pela página, então aparece a venda mas não as "pessoas nas páginas". As conversas no WhatsApp o sistema não enxerga.</p>
+  </div>
+  <div class="card"><h3>Do clique em comprar à compra (por produto)</h3>
+    <table><tr><th>Produto</th><th class="n">Clicaram em comprar</th><th class="n">Compraram</th><th class="n">Taxa</th></tr>
+    ${prodsCk.map((p) => { const c = cliProd[p] ? cliProd[p].size : 0; return `<tr><td>${esc(nomeProduto(p))}</td><td class="n">${fmtN(c)}</td><td class="n">${fmtN(vendProd[p] || 0)}</td><td class="n">${c ? pct(vendProd[p] || 0, c) : "–"}</td></tr>`; }).join("") || '<tr><td colspan="4" class="sub">Sem dados no período.</td></tr>'}
+    </table>
+    <p class="note">As compras incluem vendas que não passaram pela página (vendedores pelo checkout, por exemplo), então a taxa pode passar de 100% em produtos com muita venda direta.</p>
+  </div>
+  <div class="card"><h3>Order bumps</h3>
+    <table><tr><th>Bump</th><th class="n">Levaram</th><th class="n">Taxa</th></tr>
+    ${Object.keys(bumps).map((b) => `<tr><td>${esc(nomeProduto(b))}</td><td class="n">${fmtN(bumps[b])} de ${fmtN(vs.length)}</td><td class="n">${pct(bumps[b], vs.length)}</td></tr>`).join("") || '<tr><td colspan="3" class="sub">Nenhum order bump no período.</td></tr>'}
+    </table>
+    <p class="note">O bump aparece dentro da venda principal e não conta como venda separada.</p>
+  </div>`;
+}
+
+/* ---------- aba 4: campanha x produto ---------- */
+function abaCampanha(el) {
+  const vs = vendasFiltradas();
+  const colNome = (pid) => { const p = produto(pid); return p && p.funil_id ? funilNome(p.funil_id) : nomeProduto(pid); };
+  const pagos = vs.filter((v) => v.origem.tipo === "pago");
+  const cols = [...new Set(pagos.map((v) => colNome(v.produto_id)))].sort();
+  const lin = {};
+  pagos.forEach((v) => { const c = v.origem.campanha; const l = (lin[c] = lin[c] || { tot: 0 }); const k = colNome(v.produto_id); l[k] = (l[k] || 0) + 1; l.tot++; });
+  const camps = Object.keys(lin).sort((a, b) => lin[b].tot - lin[a].tot);
+
+  const assist = {};
+  vs.forEach((v) => {
+    const ts = (v.origem.toques || []).slice(0, -1).filter((t) => t.tipo === "pago");
+    const ult = (v.origem.toques || []).slice(-1)[0];
+    const vistos = new Set();
+    ts.forEach((t) => {
+      if (ult && ult.tipo === "pago" && ult.campanha === t.campanha) return;
+      if (vistos.has(t.campanha)) return; vistos.add(t.campanha);
+      const k = t.campanha + "||" + rotuloOrigem(v.origem) + "||" + nomeProduto(v.produto_id);
+      const a = (assist[k] = assist[k] || { camp: t.campanha, ficou: v.origem, prod: nomeProduto(v.produto_id), n: 0 }); a.n++;
+    });
+  });
+  const la = Object.values(assist).sort((a, b) => b.n - a.n);
+  const modo = S.campModo || "ultimo";
+  el.innerHTML = `
+  <div class="bar"><div class="seg" id="segCamp"><span data-k="ultimo" class="${modo === "ultimo" ? "on" : ""}">Quem ficou com a venda (último clique)</span><span data-k="participou" class="${modo === "participou" ? "on" : ""}">Quem participou</span></div></div>
+  ${modo === "ultimo" ? `<div class="card"><h3>Campanha onde a pessoa entrou × o que ela comprou</h3>
+    ${camps.length ? `<table><tr><th>Campanha</th>${cols.map((c) => `<th class="n">${esc(c)}</th>`).join("")}<th class="n">Total</th></tr>
+    ${camps.map((c) => { const l = lin[c]; const mx = Math.max(...cols.map((k) => l[k] || 0)); return `<tr><td>${esc(c)}</td>${cols.map((k) => `<td class="n ${l[k] && l[k] === mx ? "hi" : ""}">${l[k] ? `<b>${fmtN(l[k])}</b>` : '<span class="muted">–</span>'}</td>`).join("")}<td class="n"><b>${fmtN(l.tot)}</b></td></tr>`; }).join("")}</table>
+    <p class="note">Colunas: funil do produto comprado (ou o produto, se ainda não tiver funil). Em destaque, o que cada campanha mais vendeu.</p>` : '<p class="sub">Nenhuma venda de tráfego pago no período.</p>'}</div>`
+  : `<div class="card"><h3>Anúncios que participaram de vendas que ficaram com outra origem</h3>
+    ${la.length ? `<table><tr><th>Anúncio visto antes</th><th>Venda ficou com</th><th>Produto comprado</th><th class="n">Vendas</th></tr>
+    ${la.map((a) => `<tr><td>${esc(a.camp)}</td><td><span class="tag t-${a.ficou.tipo}">${esc(rotuloOrigem(a.ficou))}</span></td><td>${esc(a.prod)}</td><td class="n">${fmtN(a.n)}</td></tr>`).join("")}</table>` : '<p class="sub">Nenhuma venda com anúncio participando antes no período.</p>'}
+    <p class="note">Só aparece quando a pessoa usou o mesmo celular/navegador nas duas visitas.</p></div>`}`;
+  $("#segCamp").onclick = (e) => { if (e.target.dataset.k) { S.campModo = e.target.dataset.k; desenhar(); } };
+}
+
+/* ---------- aba 5: relatório mensal ---------- */
+const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+function taxa() { const t = Number(localStorage.getItem("rt_taxa")); return isNaN(t) || localStorage.getItem("rt_taxa") === null ? 13 : t; }
+
+async function abaRelatorio(el) {
+  if (!S.rel.mes) S.rel.mes = hoje().slice(0, 7);
+  const [a, m] = S.rel.mes.split("-").map(Number);
+  el.innerHTML = '<div class="loading">Carregando relatório…</div>';
+  try {
+    const iniMes = new Date(a, m - 1, 1), fimMes = new Date(a, m, 0, 23, 59, 59, 999);
+    const iniAno = new Date(a, 0, 1), fimAno = new Date(a, 11, 31, 23, 59, 59, 999);
+    if (S.rel.ano !== a) {
+      const evs = await buscarEventosHotmart(iniAno.toISOString(), fimAno.toISOString());
+      S.rel.anoVendas = (await prepararVendas(evs)).principais;
+      S.rel.ano = a;
+    }
+    S.rel.manual = await api("relatorio_manual?select=*&mes=gte." + a + "-01-01&mes=lte." + a + "-12-31");
+    const doMes = S.rel.anoVendas.filter((v) => { const d = new Date(v.data); return d >= iniMes && d <= fimMes; });
+    desenharRelatorio(el, a, m, doMes);
+  } catch (e) { el.innerHTML = '<div class="alert">Erro ao carregar o relatório: ' + esc(e.message).slice(0, 300) + "</div>"; }
+}
+
+function desenharRelatorio(el, a, m, doMes) {
+  const mesIso = a + "-" + String(m).padStart(2, "0") + "-01";
+  const tx = taxa() / 100;
+  const funilDe = (pid) => { const p = produto(pid); return p ? p.funil_id : null; };
+  const linhas = S.cad.funis.map((f) => {
+    const man = S.rel.manual.find((x) => x.mes === mesIso && x.funil_id === f.id) || {};
+    const vf = doMes.filter((v) => funilDe(v.produto_id) === f.id);
+    const vp = vf.filter((v) => v.origem.tipo === "pago");
+    const gasto = Number(man.valor_gasto || 0), gastoTx = gasto * (1 + tx);
+    return { f, man, vendasPago: vp.length, fatPago: vp.reduce((s, v) => s + v.total, 0), vendasTot: vf.length, fatTot: vf.reduce((s, v) => s + v.total, 0), gasto, gastoTx };
+  });
+  const campo = (l, k) => `<input class="num" data-f="${l.f.id}" data-k="${k}" type="number" step="any" value="${l.man[k] == null ? "" : l.man[k]}">`;
+  const totGasto = linhas.reduce((s, l) => s + l.gastoTx, 0);
+  const fatMesTotal = doMes.reduce((s, v) => s + v.total, 0);
+
+  const resumoAno = MESES.map((nome, i) => {
+    const iso = a + "-" + String(i + 1).padStart(2, "0") + "-01";
+    const g = S.rel.manual.filter((x) => x.mes === iso).reduce((s, x) => s + Number(x.valor_gasto || 0), 0) * (1 + tx);
+    const vm = S.rel.anoVendas.filter((v) => new Date(v.data).getMonth() === i);
+    const fatPago = vm.filter((v) => v.origem.tipo === "pago").reduce((s, v) => s + v.total, 0);
+    const fat = vm.reduce((s, v) => s + v.total, 0);
+    return { nome, g, fat, fatPago, n: vm.length };
+  });
+
+  el.innerHTML = `
+  <div class="bar">
+    <span class="lbl">Mês</span><input type="month" id="mesRel" value="${S.rel.mes}">
+    <span class="lbl" style="margin-left:10px">Taxa sobre o gasto</span><input class="num" id="taxaRel" type="number" step="0.01" value="${taxa()}" style="width:80px"><span class="sub">%</span>
+  </div>
+  <div class="card"><h3>${MESES[m - 1]} de ${a} · números do Meta (você preenche)</h3>
+    <table><tr><th>Funil</th><th class="n">Valor gasto</th><th class="n">Impressões</th><th class="n">Cliques</th><th class="n">Vis. página</th><th class="n">Iniciar compra</th><th class="n">Compras (Meta)</th><th></th></tr>
+    ${linhas.map((l) => `<tr><td>${esc(l.f.nome)}</td><td class="n">${campo(l, "valor_gasto")}</td><td class="n">${campo(l, "impressoes")}</td><td class="n">${campo(l, "cliques")}</td><td class="n">${campo(l, "vis_pagina")}</td><td class="n">${campo(l, "iniciar_compra")}</td><td class="n">${campo(l, "compras_meta")}</td><td><button class="mini pri" data-salvar="${l.f.id}">Salvar</button></td></tr>`).join("") || '<tr><td colspan="8" class="sub">Cadastre os funis na aba Cadastros.</td></tr>'}
+    </table>
+  </div>
+  <div class="card"><h3>${MESES[m - 1]} de ${a} · resultado (calculado)</h3>
+    <table><tr><th>Funil</th><th class="n">Gasto c/ taxa</th><th class="n">Vendas tráfego</th><th class="n">Meta dizia</th><th class="n">Fat. tráfego</th><th class="n">ROI tráfego</th><th class="n">Custo/venda</th><th class="n">Vendas total</th><th class="n">Fat. total</th><th class="n">CPC</th><th class="n">CTR</th><th class="n">CPM</th><th class="n">Custo/vis.</th></tr>
+    ${linhas.map((l) => { const mn = l.man; const roi = div(l.fatPago, l.gastoTx); return `<tr><td>${esc(l.f.nome)}</td><td class="n">${fmtR(l.gastoTx)}</td><td class="n">${fmtN(l.vendasPago)}</td><td class="n sub">${mn.compras_meta == null ? "–" : fmtN(mn.compras_meta)}</td><td class="n">${fmtR(l.fatPago)}</td><td class="n"><b>${roi == null ? "–" : roi.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}</b></td><td class="n">${l.vendasPago ? fmtR(l.gastoTx / l.vendasPago) : "–"}</td><td class="n">${fmtN(l.vendasTot)}</td><td class="n">${fmtR(l.fatTot)}</td><td class="n">${mn.cliques ? fmtR(l.gasto / mn.cliques) : "–"}</td><td class="n">${mn.impressoes ? pct(mn.cliques || 0, mn.impressoes) : "–"}</td><td class="n">${mn.impressoes ? fmtR((l.gasto * 1000) / mn.impressoes) : "–"}</td><td class="n">${mn.vis_pagina ? fmtR(l.gasto / mn.vis_pagina) : "–"}</td></tr>`; }).join("")}
+    </table>
+    <p class="note">ROI = faturamento ÷ gasto com taxa (a mesma taxa em cada funil e no total). Vendas e faturamento vêm da Hotmart; "Meta dizia" é só para comparar.</p>
+  </div>
+  <div class="card"><h3>${MESES[m - 1]} de ${a} · taxas de conversão</h3>
+    <table><tr><th>Funil</th><th class="n">Cliques → visita</th><th class="n">Visita → checkout</th><th class="n">Checkout → compra</th><th class="n">Visita → compra</th><th class="n">Cliques → checkout</th></tr>
+    ${linhas.map((l) => { const mn = l.man; return `<tr><td>${esc(l.f.nome)}</td><td class="n">${pct(mn.vis_pagina || 0, mn.cliques)}</td><td class="n">${pct(mn.iniciar_compra || 0, mn.vis_pagina)}</td><td class="n">${pct(l.vendasPago, mn.iniciar_compra)}</td><td class="n">${pct(l.vendasPago, mn.vis_pagina)}</td><td class="n">${pct(mn.iniciar_compra || 0, mn.cliques)}</td></tr>`; }).join("")}
+    </table>
+    <p class="note">Usa as compras reais da Hotmart (tráfego pago) no lugar das compras do Meta.</p>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Gasto total do mês (c/ taxa)</span><b>${fmtR(totGasto)}</b></div>
+    <div class="kpi"><span>Faturamento total do mês (todas as origens)</span><b>${fmtR(fatMesTotal)}</b></div>
+    <div class="kpi"><span>ROI geral do mês</span><b>${totGasto ? (fatMesTotal / totGasto).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : "–"}</b></div>
+  </div>
+  <div class="card"><h3>Ano de ${a} · mês a mês</h3>
+    <table><tr><th>Mês</th><th class="n">Gasto c/ taxa</th><th class="n">Fat. tráfego</th><th class="n">ROI tráfego</th><th class="n">Fat. total</th><th class="n">ROI geral</th><th class="n">Vendas</th></tr>
+    ${resumoAno.map((r) => `<tr><td>${r.nome}</td><td class="n">${r.g ? fmtR(r.g) : "–"}</td><td class="n">${fmtR(r.fatPago)}</td><td class="n">${r.g ? (r.fatPago / r.g).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : "–"}</td><td class="n">${fmtR(r.fat)}</td><td class="n"><b>${r.g ? (r.fat / r.g).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : "–"}</b></td><td class="n">${fmtN(r.n)}</td></tr>`).join("")}
+    </table>
+  </div>`;
+
+  $("#mesRel").onchange = (e) => { if (e.target.value) { S.rel.mes = e.target.value; abaRelatorio(el); } };
+  $("#taxaRel").onchange = (e) => { localStorage.setItem("rt_taxa", e.target.value); desenharRelatorio(el, a, m, doMes); };
+  el.querySelectorAll("[data-salvar]").forEach((b) => (b.onclick = async () => {
+    const fid = Number(b.dataset.salvar);
+    const reg = { mes: mesIso, funil_id: fid };
+    el.querySelectorAll(`input[data-f="${fid}"]`).forEach((i) => (reg[i.dataset.k] = i.value === "" ? null : Number(i.value)));
+    b.textContent = "Salvando…";
+    try { await inserir("relatorio_manual", reg, "mes,funil_id"); S.rel.manual = await api("relatorio_manual?select=*&mes=gte." + a + "-01-01&mes=lte." + a + "-12-31"); desenharRelatorio(el, a, m, doMes); }
+    catch (e) { b.textContent = "Erro"; alert("Não salvou: " + e.message); }
+  }));
+}
+
+/* ---------- cadastros ---------- */
+function abaCadastros(el) {
+  const sugestoes = [];
+  S.cad.paginas.filter((p) => p.tipo === "pre-sell" && p.funil_id).forEach((pre) => {
+    const destinos = new Set(S.eventos.filter((e) => e.tipo === "clique_link" && e.caminho === pre.caminho).map((e) => e.destino));
+    destinos.forEach((d) => produtosDaPagina(d).forEach((pid) => { const pr = produto(pid); if (pr && !pr.funil_id && !sugestoes.some((s) => s.pid === pid)) sugestoes.push({ pid, fid: pre.funil_id }); }));
+  });
+  const optsFunil = (sel) => `<option value="">—</option>` + S.cad.funis.map((f) => `<option value="${f.id}" ${f.id === sel ? "selected" : ""}>${esc(f.nome)}</option>`).join("");
+  const tipos = [["", "Sem cadastro"], ["pre-sell", "Pré-sell"], ["bio", "Página da bio"], ["vendas", "Página de vendas"], ["outra", "Outra"]];
+  const ofertasLista = Object.keys(S.ofertas).map((o) => ({ o, p: S.ofertas[o] }));
+  const pagsLink = S.cad.paginas.filter((p) => p.tipo === "vendas" || p.tipo === "pre-sell");
+  const pagsOrd = [...S.cad.paginas].sort((a, b) => (!!a.tipo - !!b.tipo) || a.caminho.localeCompare(b.caminho));
+
+  el.innerHTML = `
+  <div class="card"><h3>Funis</h3>
+    <div class="bar"><input id="novoFunil" placeholder="Nome do funil (ex.: PC-MA)"><button class="pri" id="btFunil">Criar funil</button></div>
+    <table><tr><th>Nome</th><th></th></tr>${S.cad.funis.map((f) => `<tr><td><input data-funilnome="${f.id}" value="${esc(f.nome)}"></td><td><button class="mini" data-renfunil="${f.id}">Salvar nome</button></td></tr>`).join("") || '<tr><td class="sub">Nenhum funil ainda.</td></tr>'}</table>
+  </div>
+  ${sugestoes.length ? `<div class="card"><h3>Sugestões</h3><table>${sugestoes.map((s) => `<tr><td>${esc(nomeProduto(s.pid))} → funil <b>${esc(funilNome(s.fid))}</b>?</td><td><button class="mini pri" data-sug="${esc(s.pid)}" data-sugf="${s.fid}">Confirmar</button></td></tr>`).join("")}</table></div>` : ""}
+  <div class="card"><h3>Páginas</h3>
+    <p class="note" style="margin:0 0 10px">As páginas aparecem aqui sozinhas na primeira visita. Diga o tipo de cada uma e, para pré-sell e páginas sem botão de compra, o funil.</p>
+    <table><tr><th>Página</th><th>Tipo</th><th>Funil</th><th>Produtos detectados</th><th></th></tr>
+    ${pagsOrd.map((p) => `<tr class="${p.tipo ? "" : "hi"}"><td>${esc(p.titulo || "")}<br><span class="sub">${esc(p.caminho)}</span></td>
+      <td><select data-pgtipo="${esc(p.caminho)}">${tipos.map(([k, n]) => `<option value="${k}" ${(p.tipo || "") === k ? "selected" : ""}>${n}</option>`).join("")}</select></td>
+      <td><select data-pgfunil="${esc(p.caminho)}">${optsFunil(p.funil_id)}</select></td>
+      <td class="sub">${produtosDaPagina(p.caminho).map(nomeProduto).map(esc).join(", ") || "–"}</td>
+      <td><button class="mini" data-pgsalvar="${esc(p.caminho)}">Salvar</button></td></tr>`).join("") || '<tr><td class="sub" colspan="5">Nenhuma visita registrada ainda.</td></tr>'}
+    </table>
+  </div>
+  <div class="card"><h3>Produtos</h3>
+    <p class="note" style="margin:0 0 10px">Os produtos chegam sozinhos da Hotmart. Ajuste o nome que aparece no painel e o funil de cada um.</p>
+    <table><tr><th>Nome na Hotmart</th><th>Nome no painel</th><th>Funil</th><th></th></tr>
+    ${S.cad.produtos.map((p) => `<tr><td>${esc(p.nome_hotmart || p.produto_id)}</td><td><input data-prnome="${esc(p.produto_id)}" value="${esc(p.nome_exibicao || "")}" placeholder="${esc(p.nome_hotmart || "")}"></td><td><select data-prfunil="${esc(p.produto_id)}">${optsFunil(p.funil_id)}</select></td><td><button class="mini" data-prsalvar="${esc(p.produto_id)}">Salvar</button></td></tr>`).join("") || '<tr><td class="sub" colspan="4">Nenhum produto ainda. Eles aparecem quando a primeira venda chegar pelo webhook.</td></tr>'}
+    </table>
+  </div>
+  <div class="card"><h3>Vendedores e links</h3>
+    <div class="bar"><input id="novoVend" placeholder="Nome do vendedor"><button class="pri" id="btVend">Cadastrar vendedor</button></div>
+    <table><tr><th>Vendedor</th><th>Etiqueta</th><th>Ativo</th></tr>${S.cad.vendedores.map((v) => `<tr><td>${esc(v.nome)}</td><td class="sub">${esc(v.etiqueta)}</td><td><input type="checkbox" data-vendativo="${v.id}" ${v.ativo ? "checked" : ""}></td></tr>`).join("") || '<tr><td class="sub" colspan="3">Nenhum vendedor ainda.</td></tr>'}</table>
+    <h3 style="margin-top:18px">Gerar link</h3>
+    <div class="bar">
+      <select id="lkVend"><option value="">Vendedor…</option>${S.cad.vendedores.filter((v) => v.ativo).map((v) => `<option value="${esc(v.etiqueta)}">${esc(v.nome)}</option>`).join("")}</select>
+      <select id="lkDest"><option value="">Destino…</option>
+        <optgroup label="Checkout (direto)">${ofertasLista.map((x) => `<option value="ck:${esc(x.o)}">Checkout · ${esc(nomeProduto(x.p))} (${esc(x.o)})</option>`).join("")}</optgroup>
+        <optgroup label="Página">${pagsLink.map((p) => `<option value="pg:${esc(p.caminho)}">Página · ${esc(p.titulo || p.caminho)}</option>`).join("")}</optgroup>
+      </select>
+      <button class="pri" id="btLink">Gerar</button>
+    </div>
+    <div id="lkOut"></div>
+  </div>`;
+
+  const recarregar = async () => { await carregarCadastros(); desenhar(); };
+  $("#btFunil").onclick = async () => { const n = $("#novoFunil").value.trim(); if (!n) return; try { await inserir("funis", { nome: n }); await recarregar(); } catch (e) { alert("Não criou: " + e.message); } };
+  el.querySelectorAll("[data-renfunil]").forEach((b) => (b.onclick = async () => { const id = b.dataset.renfunil; const n = el.querySelector(`[data-funilnome="${id}"]`).value.trim(); if (!n) return; await atualizar("funis", "id=eq." + id, { nome: n }); await recarregar(); }));
+  el.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = async () => { await atualizar("produtos", "produto_id=eq." + encodeURIComponent(b.dataset.sug), { funil_id: Number(b.dataset.sugf) }); await recarregar(); }));
+  el.querySelectorAll("[data-pgsalvar]").forEach((b) => (b.onclick = async () => {
+    const c = b.dataset.pgsalvar;
+    const tipo = [...el.querySelectorAll("[data-pgtipo]")].find((x) => x.dataset.pgtipo === c).value || null;
+    const fv = [...el.querySelectorAll("[data-pgfunil]")].find((x) => x.dataset.pgfunil === c).value;
+    await atualizar("paginas", "caminho=eq." + encodeURIComponent(c), { tipo, funil_id: fv ? Number(fv) : null }); await recarregar();
+  }));
+  el.querySelectorAll("[data-prsalvar]").forEach((b) => (b.onclick = async () => {
+    const id = b.dataset.prsalvar;
+    const nome = [...el.querySelectorAll("[data-prnome]")].find((x) => x.dataset.prnome === id).value.trim();
+    const fv = [...el.querySelectorAll("[data-prfunil]")].find((x) => x.dataset.prfunil === id).value;
+    await atualizar("produtos", "produto_id=eq." + encodeURIComponent(id), { nome_exibicao: nome || null, funil_id: fv ? Number(fv) : null }); await recarregar();
+  }));
+  $("#btVend").onclick = async () => {
+    const n = $("#novoVend").value.trim(); if (!n) return;
+    let et = "rec-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (S.cad.vendedores.some((v) => v.etiqueta === et)) et += "-" + (S.cad.vendedores.length + 1);
+    try { await inserir("vendedores", { nome: n, etiqueta: et }); await recarregar(); } catch (e) { alert("Não cadastrou: " + e.message); }
+  };
+  el.querySelectorAll("[data-vendativo]").forEach((c) => (c.onchange = async () => { await atualizar("vendedores", "id=eq." + c.dataset.vendativo, { ativo: c.checked }); await carregarCadastros(); }));
+  $("#btLink").onclick = () => {
+    const v = $("#lkVend").value, d = $("#lkDest").value, out = $("#lkOut");
+    if (!v || !d) { out.innerHTML = '<p class="err">Escolha o vendedor e o destino.</p>'; return; }
+    let link;
+    if (d.startsWith("ck:")) link = "https://pay.hotmart.com/" + d.slice(3) + "?sck=" + encodeURIComponent(v);
+    else link = (S.dom || "https://SEU-SITE") + d.slice(3) + "?vend=" + encodeURIComponent(v);
+    out.innerHTML = `<div class="linkout">${esc(link)}</div><button class="mini" id="btCopiar" style="margin-top:6px">Copiar link</button>`;
+    $("#btCopiar").onclick = () => { navigator.clipboard.writeText(link); $("#btCopiar").textContent = "Copiado ✓"; };
+  };
+}
+
+/* ---------- início ---------- */
+carregarSessao();
+if (S.sessao) iniciarPainel(); else telaLogin();
+</script>
+</body>
+</html>
