@@ -35,7 +35,7 @@ td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:none}
 .n{text-align:right;white-space:nowrap}
 .tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
-.t-pago{background:#eaf0ff;color:#2f5fd0}.t-bio{background:#fdeef6;color:#b03a7a}.t-vendedor{background:#e9f7ef;color:#1a8a50}.t-club{background:#f1edfc;color:#6a4fc2}.t-popup{background:#fff4e0;color:#8a5a00}.t-organico{background:#eef6f6;color:#2a7a7a}.t-direto{background:#f2f2f2;color:#555}.t-sem{background:#f2f2f2;color:#999}
+.t-pago{background:#eaf0ff;color:#2f5fd0}.t-bio{background:#fdeef6;color:#b03a7a}.t-vendedor{background:#e9f7ef;color:#1a8a50}.t-club{background:#f1edfc;color:#6a4fc2}.t-popup{background:#fff4e0;color:#8a5a00}.t-organico{background:#eef6f6;color:#2a7a7a}.t-direto{background:#f2f2f2;color:#555}.t-sem{background:#f2f2f2;color:#999}.t-impulso{background:#fff0e6;color:#b4541a}.t-automacao{background:#e8f6fb;color:#1f6f8b}.t-outrosutm{background:#f4f1ea;color:#7a6a45}
 .sub{color:var(--mut);font-size:12px}
 .bump{font-size:12px;color:#6a4fc2}
 .hi{background:#fff8e6}
@@ -80,16 +80,19 @@ const CONFIG = {
 };
 
 const ORIGENS = {
-  pago: "Tráfego pago",
-  bio: "Bio do Instagram",
+  pago: "Tráfego pago (campanhas)",
+  impulso: "Impulsionamento",
+  automacao: "Automação (Direct / WhatsApp / e-mail)",
+  bio: "Instagram orgânico (bio, story, post)",
   vendedor: "Vendedor",
   club: "Área de membros",
   popup: "Pop-up do checkout",
   organico: "Orgânico / outros sites",
+  outrosutm: "Outros links com UTM",
   direto: "Acesso direto / WhatsApp",
   sem: "Sem origem"
 };
-const ORDEM_ORIGEM = ["pago", "bio", "vendedor", "club", "popup", "organico", "direto", "sem"];
+const ORDEM_ORIGEM = ["pago", "impulso", "automacao", "bio", "vendedor", "club", "popup", "organico", "outrosutm", "direto", "sem"];
 const APROVADOS = ["PURCHASE_APPROVED", "PURCHASE_COMPLETE"];
 const CANCELADOS = ["PURCHASE_REFUNDED", "PURCHASE_CHARGEBACK", "PURCHASE_CANCELED", "PURCHASE_CANCELLED"];
 const ST_APROV = ["APPROVED", "COMPLETE", "COMPLETED"];
@@ -179,13 +182,27 @@ const nomeProduto = (id) => { const p = produto(id); return p ? (p.nome_exibicao
 const vendedorNome = (et) => { const v = S.cad.vendedores.find((x) => x.etiqueta === et); return v ? v.nome : et; };
 function hostDe(u) { try { return new URL(u).hostname; } catch (e) { return ""; } }
 
+const RX_AUTOMACAO = /automa|manychat|direct|\bdm\b|whats|zap|email|e-mail|recupera/i;
+const RX_IMPULSO = /^(publica[cç][aã]o|post\b|post:|instagram post|impulsion|boost)/i;
+function ehIdMeta(t) { return /\|\s*\d{10,}\s*$/.test(String(t || "")); }
+
 function toqueDaVisita(v) {
   if (v.vendedor) return { tipo: "vendedor", etiqueta: v.vendedor };
-  const s = (v.utm_source || "").toLowerCase(), m = (v.utm_medium || "").toLowerCase(), c = (v.utm_campaign || "").toLowerCase();
-  if (s || m || c) {
-    if ((s + m + c).includes("bio")) return { tipo: "bio" };
-    if ((s + m).includes("organic")) return { tipo: "organico" };
-    return { tipo: "pago", campanha: limpar(v.utm_campaign) || "(sem nome)", criativo: limpar(v.utm_content) || "(sem nome)", conjunto: limpar(v.utm_term) };
+  const s = (v.utm_source || "").toLowerCase(), m = (v.utm_medium || "").toLowerCase(), c = (v.utm_campaign || "").toLowerCase(), ct = (v.utm_content || "").toLowerCase(), tm = (v.utm_term || "").toLowerCase();
+  const tudo = [s, m, c, ct, tm].join(" ");
+  if (tudo.trim()) {
+    if (RX_AUTOMACAO.test(s + " " + m)) return { tipo: "automacao", detalhe: limpar(v.utm_campaign) || limpar(v.utm_source) };
+    if (/link_in_bio|link_sticker|linkinbio/.test(tudo) || m === "social" || /\bbio\b/.test(s + " " + m + " " + c)) return { tipo: "bio" };
+    if (/organic/.test(s + m)) return { tipo: "organico" };
+    const pagoPadrao = /^(paid|cpc|ppc|ads?|pago|paid_social)$/.test(m);
+    const pagoAntigo = ehIdMeta(v.utm_campaign) || ehIdMeta(v.utm_content) || ehIdMeta(v.utm_medium);
+    if (pagoPadrao || pagoAntigo) {
+      const camp = limpar(v.utm_campaign) || "(campanha sem nome)";
+      const cri = limpar(v.utm_content) || "(anúncio sem nome)";
+      if (RX_IMPULSO.test(camp) || m === "boost") return { tipo: "impulso", campanha: camp, criativo: cri };
+      return { tipo: "pago", campanha: camp, criativo: cri, conjunto: limpar(v.utm_term) };
+    }
+    return { tipo: "outrosutm", detalhe: [v.utm_source, v.utm_medium, v.utm_campaign].filter(Boolean).join(" / ").slice(0, 60) };
   }
   const pg = pagina(v.caminho);
   if (pg && pg.tipo === "bio") return { tipo: "bio" };
@@ -211,6 +228,7 @@ function origemDeEtiquetaAntiga(sck) {
 function origemDaVenda(v) {
   const sck = (v.sck || "").trim(), src = (v.src || "").trim();
   if (/^rec-/i.test(sck)) return { tipo: "vendedor", etiqueta: sck, detalhe: "via checkout", toques: [] };
+  if (/^(auto|automacao|automa)/i.test(sck) || /^(auto|automacao)/i.test(src)) return { tipo: "automacao", detalhe: (sck || src).replace(/^automacao-?|^auto-?/i, "") + " · via checkout", toques: [] };
   if (/club/i.test(sck) || /club/i.test(src)) return { tipo: "club", detalhe: "", toques: [] };
   if (/^popup/i.test(sck)) return { tipo: "popup", detalhe: sck.replace(/^popup-?/i, "").toUpperCase(), toques: [] };
   if (/^v[a-z0-9]{9}$/.test(sck)) {
@@ -219,9 +237,11 @@ function origemDaVenda(v) {
     const toques = [];
     hist.forEach((h) => { const t = toqueDaVisita(h); if (t) toques.push(Object.assign({ em: h.criado_em, caminho: h.caminho }, t)); });
     if (!toques.length) return { tipo: "direto", detalhe: "", toques: [], visitante: sck };
-    const ult = toques[toques.length - 1];
+    const naoDiretos = toques.filter((t) => t.tipo !== "direto");
+    const ult = naoDiretos.length ? naoDiretos[naoDiretos.length - 1] : toques[toques.length - 1];
     const o = Object.assign({}, ult, { toques, visitante: sck });
-    if (ult.tipo === "pago") o.detalhe = "Criativo \"" + ult.criativo + "\" · " + ult.campanha;
+    if (ult.tipo === "pago" || ult.tipo === "impulso") o.detalhe = "Anúncio \"" + ult.criativo + "\" · " + ult.campanha;
+    else if (ult.tipo === "automacao" || ult.tipo === "outrosutm") o.detalhe = ult.detalhe || "";
     else if (ult.tipo === "vendedor") o.detalhe = "via página";
     else o.detalhe = "";
     return o;
@@ -335,7 +355,7 @@ function marcarEntradas() {
   const ultimo = {};
   S.visitas.forEach((v) => {
     const t = toqueDaVisita(v);
-    if (t) ultimo[v.visitante_id] = t;
+    if (t && !(t.tipo === "direto" && ultimo[v.visitante_id])) ultimo[v.visitante_id] = t;
     v.entrada = ultimo[v.visitante_id] || { tipo: "sem" };
   });
 }
@@ -469,9 +489,14 @@ function abaOrigem(el) {
   const grupos = {};
   vs.forEach((v) => { const k = chaveOrigem(v.origem); const g = (grupos[k] = grupos[k] || { o: v.origem, n: 0, r: 0 }); g.n++; g.r += v.total; });
   const linhas = Object.values(grupos).sort((a, b) => ORDEM_ORIGEM.indexOf(a.o.tipo) - ORDEM_ORIGEM.indexOf(b.o.tipo) || b.n - a.n);
-  const cri = {};
-  vs.filter((v) => v.origem.tipo === "pago").forEach((v) => { const k = v.origem.criativo + "||" + v.origem.campanha; const g = (cri[k] = cri[k] || { cr: v.origem.criativo, ca: v.origem.campanha, n: 0, r: 0 }); g.n++; g.r += v.total; });
-  const lc = Object.values(cri).sort((a, b) => b.n - a.n);
+  const porAnuncio = (tipo) => {
+    const cri = {};
+    vs.filter((v) => v.origem.tipo === tipo).forEach((v) => { const k = v.origem.criativo + "||" + v.origem.campanha; const g = (cri[k] = cri[k] || { cr: v.origem.criativo, ca: v.origem.campanha, n: 0, r: 0 }); g.n++; g.r += v.total; });
+    return Object.values(cri).sort((a, b) => b.n - a.n);
+  };
+  const lc = porAnuncio("pago"), li = porAnuncio("impulso");
+  const tabAnuncios = (lista, vazio) => lista.length ? `<table><tr><th>Anúncio</th><th>Campanha</th><th class="n">Vendas</th><th class="n">Receita</th></tr>
+    ${lista.map((g) => `<tr><td>${esc(g.cr)}</td><td>${esc(g.ca)}</td><td class="n">${fmtN(g.n)}</td><td class="n">${fmtR(g.r)}</td></tr>`).join("")}</table>` : `<p class="sub">${vazio}</p>`;
   el.innerHTML = `
   <div class="bar"><span class="ok">Vendas recebidas da Hotmart no período: ${fmtN(vs.length)} · com origem identificada: ${fmtN(comOrigem)}</span></div>
   <div class="kpis">
@@ -484,10 +509,11 @@ function abaOrigem(el) {
     ${linhas.length ? `<table><tr><th>Origem</th><th class="n">Vendas</th><th class="n">Receita</th><th class="n">% das vendas</th></tr>
     ${linhas.map((g) => `<tr><td><span class="tag t-${g.o.tipo}">${esc(rotuloOrigem(g.o))}</span></td><td class="n">${fmtN(g.n)}</td><td class="n">${fmtR(g.r)}</td><td class="n">${pct(g.n, vs.length)}</td></tr>`).join("")}</table>` : '<p class="sub">Nenhuma venda no período.</p>'}
   </div>
-  <div class="card"><h3>Tráfego pago · por criativo</h3>
-    ${lc.length ? `<table><tr><th>Criativo</th><th>Campanha</th><th class="n">Vendas</th><th class="n">Receita</th></tr>
-    ${lc.map((g) => `<tr><td>${esc(g.cr)}</td><td>${esc(g.ca)}</td><td class="n">${fmtN(g.n)}</td><td class="n">${fmtR(g.r)}</td></tr>`).join("")}</table>` : '<p class="sub">Nenhuma venda de tráfego pago no período.</p>'}
+  <div class="card"><h3>Tráfego pago (campanhas) · por anúncio</h3>
+    ${tabAnuncios(lc, "Nenhuma venda de campanha no período.")}
+    <p class="note">Só entra aqui quem chegou por um link de anúncio com o parâmetro <b>utm_medium=paid</b> (ou o formato antigo do UTMify). Links do Instagram, automações e outros links com UTM ficam nas suas próprias linhas.</p>
   </div>
+  ${li.length ? `<div class="card"><h3>Impulsionamento · por publicação</h3>${tabAnuncios(li, "")}</div>` : ""}
   <div class="card"><h3>Lista de vendas</h3>
     ${vs.length ? `<table><tr><th>Data</th><th>Produto</th><th class="n">Valor</th><th>Origem</th><th>Detalhe</th></tr>
     ${vs.slice(0, 300).map((v) => `<tr><td>${dataBR(v.data)}</td><td>${esc(nomeProduto(v.produto_id))}${v.bumps.map((b) => `<br><span class="bump">+ bump ${esc(nomeProduto(b.produto_id))} ${fmtR(b.valor)}</span>`).join("")}</td><td class="n">${fmtR(v.total)}</td><td><span class="tag t-${v.origem.tipo}">${esc(rotuloOrigem(v.origem))}</span></td><td class="sub">${esc(v.origem.detalhe || "")}</td></tr>`).join("")}</table>
